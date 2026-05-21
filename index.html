@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIR Image Enhancement</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <p>Loading OpenCV.js&#8230;</p>
+</div>
+
+<header>
+  <h1>NIR Image Enhancement &#8212; Web Demo</h1>
+  <span>Contrast Enhancement Prototyping</span>
+</header>
+
+<div class="container">
+  <div class="upload-zone" id="upload-zone">
+    <div class="icon">&#128206;</div>
+    <p>Drop an image here or click to browse</p>
+    <p style="font-size:0.75rem;margin-top:4px;">PNG, JPG, JPEG, BMP</p>
+    <input type="file" id="file-input" accept="image/png,image/jpg,image/jpeg,image/bmp">
+  </div>
+
+  <div class="controls disabled" id="controls-panel">
+    <div class="control-group">
+      <label>Algorithm</label>
+      <select id="algorithm">
+        <option value="0">CLAHE</option>
+        <option value="1">Global Histogram Equalization</option>
+        <option value="2">Gamma Correction</option>
+        <option value="3">Linear Contrast Stretching</option>
+        <option value="4">White Top-Hat</option>
+      </select>
+    </div>
+
+    <div class="control-group" id="param1-group">
+      <label>Clip Limit <span class="param-label" id="param1-label">1.0</span></label>
+      <div class="slider-row">
+        <input type="range" id="param1" min="1" max="100" value="10">
+        <span class="range-value" id="param1-val">1.0</span>
+      </div>
+    </div>
+
+    <div class="control-group" id="param2-group">
+      <label>Grid / Kernel Size <span class="param-label" id="param2-label">8</span></label>
+      <div class="slider-row">
+        <input type="range" id="param2" min="1" max="32" value="8">
+        <span class="range-value" id="param2-val">8</span>
+      </div>
+    </div>
+
+    <button class="btn-save hidden" id="btn-download" onclick="downloadImage()" title="Download enhanced image">&#128190; Save Image</button>
+    <button class="btn-drive hidden" id="btn-drive" onclick="openDrive()" title="Open sample images on Google Drive">&#128193; Drive</button>
+  </div>
+
+  <div class="comparison">
+    <div class="panel">
+      <div class="panel-header">Original</div>
+      <canvas id="canvas-original"></canvas>
+      <div class="placeholder" id="placeholder-orig">No image loaded</div>
+    </div>
+    <div class="panel">
+      <div class="panel-header highlight" id="panel-enhanced-header">Enhanced &mdash; CLAHE</div>
+      <canvas id="canvas-enhanced"></canvas>
+      <div class="placeholder" id="placeholder-enh">No image loaded</div>
+    </div>
+  </div>
+</div>
+
+<script src="sbr.js"></script>
+<script src="main.js"></script>
+<script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady();" onerror="document.getElementById('loading-overlay').querySelector('p').textContent = 'Failed to load OpenCV.js. Check your connection.';"></script>
+
+</body>
+</html>
