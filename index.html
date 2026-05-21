@@ -26,36 +26,61 @@
     <input type="file" id="file-input" accept="image/png,image/jpg,image/jpeg,image/bmp">
   </div>
 
-  <div class="controls disabled" id="controls-panel">
-    <div class="control-group">
-      <label>Algorithm</label>
-      <select id="algorithm">
-        <option value="0">CLAHE</option>
-        <option value="1">Global Histogram Equalization</option>
-        <option value="2">Gamma Correction</option>
-        <option value="3">Linear Contrast Stretching</option>
-        <option value="4">White Top-Hat</option>
-      </select>
-    </div>
-
-    <div class="control-group" id="param1-group">
-      <label>Clip Limit <span class="param-label" id="param1-label">1.0</span></label>
-      <div class="slider-row">
-        <input type="range" id="param1" min="1" max="100" value="10">
-        <span class="range-value" id="param1-val">1.0</span>
+  <div class="toolbar">
+    <div class="controls disabled" id="controls-panel">
+      <div class="control-group">
+        <label>Algorithm</label>
+        <select id="algorithm">
+          <option value="0">CLAHE</option>
+          <option value="1">Global Histogram Equalization</option>
+          <option value="2">Gamma Correction</option>
+          <option value="3">Linear Contrast Stretching</option>
+          <option value="4">White Top-Hat</option>
+        </select>
       </div>
-    </div>
 
-    <div class="control-group" id="param2-group">
-      <label>Grid / Kernel Size <span class="param-label" id="param2-label">8</span></label>
-      <div class="slider-row">
-        <input type="range" id="param2" min="1" max="32" value="8">
-        <span class="range-value" id="param2-val">8</span>
+      <div class="control-group" id="param1-group">
+        <label>Clip Limit <span class="param-label" id="param1-label">1.0</span></label>
+        <div class="slider-row">
+          <input type="range" id="param1" min="1" max="100" value="10">
+          <span class="range-value" id="param1-val">1.0</span>
+        </div>
       </div>
+
+      <div class="control-group" id="param2-group">
+        <label>Grid / Kernel Size <span class="param-label" id="param2-label">8</span></label>
+        <div class="slider-row">
+          <input type="range" id="param2" min="1" max="32" value="8">
+          <span class="range-value" id="param2-val">8</span>
+        </div>
+      </div>
+
+      <div class="control-group" id="resize-toggle-group">
+        <label>Resize <span class="param-label" id="scale-label">1.00</span></label>
+        <div class="resize-row">
+          <label class="toggle-row">
+            <input type="checkbox" id="resize-toggle" checked>
+            <span class="toggle-text">Downscale</span>
+          </label>
+          <input type="range" id="resize-scale" min="1" max="100" value="100">
+          <span class="range-value" id="scale-val">1.00</span>
+        </div>
+      </div>
+
+      <button class="btn-save hidden" id="btn-download" onclick="downloadImage()" title="Download enhanced image">&#128190; Save Image</button>
+      <button class="btn-drive hidden" id="btn-drive" onclick="openDrive()" title="Open sample images on Google Drive">&#128193; Drive</button>
     </div>
 
-    <button class="btn-save hidden" id="btn-download" onclick="downloadImage()" title="Download enhanced image">&#128190; Save Image</button>
-    <button class="btn-drive hidden" id="btn-drive" onclick="openDrive()" title="Open sample images on Google Drive">&#128193; Drive</button>
+    <div class="card-sample">
+      <label class="sample-label">Sample Image</label>
+      <button class="btn-default" onclick="loadDefaultImage()" title="Load default image">C29-H.jpg</button>
+    </div>
+  </div>
+
+  <div class="info-bar" id="info-bar" style="display:none">
+    <span id="info-original">Original: &mdash;</span>
+    <span id="info-working">Working: &mdash;</span>
+    <span id="info-latency">Latency: &mdash;</span>
   </div>
 
   <div class="comparison">

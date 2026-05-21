@@ -21,12 +21,20 @@ const PARAM1_VAL = document.getElementById('param1-val');
 const PARAM2_VAL = document.getElementById('param2-val');
 const PARAM1_GROUP = document.getElementById('param1-group');
 const PARAM2_GROUP = document.getElementById('param2-group');
+const RESIZE_TOGGLE = document.getElementById('resize-toggle');
+const RESIZE_SCALE = document.getElementById('resize-scale');
+const SCALE_LABEL = document.getElementById('scale-label');
+const SCALE_VAL = document.getElementById('scale-val');
 const PANEL_ENHANCED_HEADER = document.getElementById('panel-enhanced-header');
 const PLACEHOLDER_ORIG = document.getElementById('placeholder-orig');
 const PLACEHOLDER_ENH = document.getElementById('placeholder-enh');
 const CANVAS_ORIG = document.getElementById('canvas-original');
 const CANVAS_ENH = document.getElementById('canvas-enhanced');
 const CONTROLS_PANEL = document.getElementById('controls-panel');
+const INFO_BAR = document.getElementById('info-bar');
+const INFO_ORIGINAL = document.getElementById('info-original');
+const INFO_WORKING = document.getElementById('info-working');
+const INFO_LATENCY = document.getElementById('info-latency');
 
 UPLOAD_ZONE.addEventListener('click', () => FILE_INPUT.click());
 UPLOAD_ZONE.addEventListener('dragover', (e) => { e.preventDefault(); UPLOAD_ZONE.classList.add('dragover'); });
@@ -45,6 +53,13 @@ FILE_INPUT.addEventListener('change', () => {
 ALGO_SELECT.addEventListener('change', updateUIForAlgorithm);
 PARAM1_SLIDER.addEventListener('input', () => { updateParamLabels(); if (grayMat) processImage(); });
 PARAM2_SLIDER.addEventListener('input', () => { updateParamLabels(); if (grayMat) processImage(); });
+RESIZE_TOGGLE.addEventListener('change', updateResizeUI);
+RESIZE_SCALE.addEventListener('input', () => {
+  const val = RESIZE_SCALE.value / 100;
+  SCALE_LABEL.textContent = val.toFixed(2);
+  SCALE_VAL.textContent = val.toFixed(2);
+});
+RESIZE_SCALE.addEventListener('change', () => { if (originalMat) reprocessFromOriginal(); });
 
 const ALGO_NAMES = ['CLAHE', 'Global Histogram Equalization', 'Gamma Correction', 'Linear Contrast Stretching', 'White Top-Hat'];
 
@@ -94,6 +109,61 @@ function updateParamLabels() {
 
 function getOddKernelSize(v) { return v % 2 === 0 ? v + 1 : v; }
 
+function updateResizeUI() {
+  const visible = RESIZE_TOGGLE.checked;
+  RESIZE_SCALE.style.display = visible ? '' : 'none';
+  SCALE_VAL.style.display = visible ? '' : 'none';
+}
+
+function applyResize(mat, origW, origH) {
+  if (!RESIZE_TOGGLE.checked) return mat;
+  const scale = RESIZE_SCALE.value / 100;
+  if (scale >= 1.0) return mat;
+  const resized = new cv.Mat();
+  cv.resize(mat, resized, new cv.Size(0, 0), scale, scale, cv.INTER_AREA);
+  mat.delete();
+  return resized;
+}
+
+function reprocessFromOriginal() {
+  if (!originalMat) return;
+  if (grayMat && grayMat !== originalMat) grayMat.delete();
+  grayMat = applyResize(originalMat.clone(), originalMat.cols, originalMat.rows);
+  displayOriginal(grayMat);
+  updateInfoBar(originalMat, grayMat);
+  processImage();
+}
+
+function updateInfoBar(origMat, workMat) {
+  INFO_ORIGINAL.textContent = 'Original: ' + origMat.cols + '\u00d7' + origMat.rows + ' px';
+  if (origMat.cols !== workMat.cols || origMat.rows !== workMat.rows) {
+    INFO_WORKING.textContent = 'Working: ' + workMat.cols + '\u00d7' + workMat.rows + ' px';
+  } else {
+    INFO_WORKING.textContent = 'Working: ' + workMat.cols + '\u00d7' + workMat.rows + ' px (no resize)';
+  }
+  INFO_BAR.style.display = 'flex';
+}
+
+function finalizeLoad(mat, name) {
+  const origW = mat.cols, origH = mat.rows;
+  originalMat = mat.clone();
+
+  grayMat = applyResize(mat, origW, origH);
+
+  displayOriginal(grayMat);
+  updateInfoBar(originalMat, grayMat);
+  processImage();
+
+  UPLOAD_ZONE.classList.add('has-image');
+  UPLOAD_ZONE.querySelector('.icon').textContent = '\u2714';
+  UPLOAD_ZONE.querySelector('p').textContent = name;
+  CONTROLS_PANEL.classList.remove('disabled');
+  document.getElementById('btn-download').classList.remove('hidden');
+  document.getElementById('btn-drive').classList.remove('hidden');
+  PLACEHOLDER_ORIG.style.display = 'none';
+  PLACEHOLDER_ENH.style.display = 'none';
+}
+
 function loadImage(file) {
   if (!cvReady) { alert('OpenCV.js is still loading. Please wait.'); return; }
 
@@ -108,32 +178,11 @@ function loadImage(file) {
       ctx.drawImage(img, 0, 0);
 
       const src = cv.imread(canvas);
-      grayMat = new cv.Mat();
-      cv.cvtColor(src, grayMat, cv.COLOR_RGBA2GRAY);
+      const mat = new cv.Mat();
+      cv.cvtColor(src, mat, cv.COLOR_RGBA2GRAY);
       src.delete();
 
-      const maxW = 1280, maxH = 720;
-      const scale = Math.min(maxW / grayMat.cols, maxH / grayMat.rows, 1.0);
-      if (scale < 1.0) {
-        const resized = new cv.Mat();
-        cv.resize(grayMat, resized, new cv.Size(0, 0), scale, scale, cv.INTER_AREA);
-        grayMat.delete();
-        grayMat = resized;
-      }
-
-      originalMat = grayMat.clone();
-
-      displayOriginal(grayMat);
-      processImage();
-
-      UPLOAD_ZONE.classList.add('has-image');
-      UPLOAD_ZONE.querySelector('.icon').textContent = '\u2714';
-      UPLOAD_ZONE.querySelector('p').textContent = file.name;
-      CONTROLS_PANEL.classList.remove('disabled');
-      document.getElementById('btn-download').classList.remove('hidden');
-      document.getElementById('btn-drive').classList.remove('hidden');
-      PLACEHOLDER_ORIG.style.display = 'none';
-      PLACEHOLDER_ENH.style.display = 'none';
+      finalizeLoad(mat, file.name);
     };
     img.src = e.target.result;
   };
@@ -150,6 +199,7 @@ function displayOriginal(mat) {
 function processImage() {
   if (!grayMat) return;
 
+  const t0 = performance.now();
   const algo = parseInt(ALGO_SELECT.value);
   const enhanced = new cv.Mat();
 
@@ -188,6 +238,8 @@ function processImage() {
   }
 
   enhanced.delete();
+  const t1 = performance.now();
+  INFO_LATENCY.textContent = 'Latency: ' + (t1 - t0).toFixed(1) + ' ms';
 }
 
 function downloadImage() {
@@ -260,4 +312,28 @@ const DRIVE_LINK = 'https://drive.google.com/drive/folders/1WoT-3uuRua6dSPvBzjp_
 
 function openDrive() {
   window.open(DRIVE_LINK, '_blank');
+}
+
+function loadDefaultImage() {
+  if (!cvReady) { alert('OpenCV.js is still loading. Please wait.'); return; }
+
+  const img = new Image();
+  img.onload = function() {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+
+    const src = cv.imread(canvas);
+    const mat = new cv.Mat();
+    cv.cvtColor(src, mat, cv.COLOR_RGBA2GRAY);
+    src.delete();
+
+    finalizeLoad(mat, 'C29-H.jpg (default)');
+  };
+  img.onerror = function() {
+    alert('Failed to load C29-H.JPG');
+  };
+  img.src = 'C29-H.JPG';
 }
